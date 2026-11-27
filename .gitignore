@@ -1,0 +1,13 @@
+# build artifacts
+zdwm
+*.o
+*.tar
+*.tar.gz
+
+# generated config
+config.h
+
+# backup files
+*.orig
+config.def.h.bak
+*~
