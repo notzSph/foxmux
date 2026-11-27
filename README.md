@@ -1,78 +1,28 @@
-# zDwm
+# foxmux
 
-![Version](https://img.shields.io/badge/version-6.6.0-blue)
-![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
-![Language](https://img.shields.io/badge/language-C-cyan)
-![Display](https://img.shields.io/badge/display-X11-lightgrey)
-![License](https://img.shields.io/badge/license-MIT--X-lightgrey)
+foxmux is an experimental C layout engine intended to tile native Firefox tabs within one Firefox window. This milestone extracts the state and geometry layer from the inherited zdwm 6.6 source snapshot.
 
-## Description
+## Current status
 
-`zDwm` is a personal fork of [dwm](https://dwm.suckless.org/), the dynamic window manager from suckless.  
-It keeps dwm’s core philosophy (small, fast, configured at compile-time) while baking in:
+The C library implements master/stack, floating, monocle, three-column, and horizontal-grid geometry, client ordering, focus, tags, master sizing, and a browser-backend geometry callback. Its tests use an in-process mock. Firefox integration is **not implemented**. The mock is not a Firefox demonstration.
 
-- Opinionated tag layout (Discord/TradingView/Firefox/ChatGPT/etc. on fixed tags)
-- Firefox “apps” with dedicated profiles and `WM_CLASS` rules
-- Extra layouts and navigation helpers
-- A themed bar and small gaps
+Mozilla's current Firefox source documentation describes privileged `gBrowser` tab/browser controls and a native Split View that displays two tabs. The required four-tab concurrent layout is not yet established. See [ARCHITECTURE.md](ARCHITECTURE.md) for feasibility and design limits, and [TODO.md](TODO.md) for next phases.
 
----
+`firefox-poc.js` is an unvalidated Browser Console experiment that attempts to place four real Firefox tabs in one native Split View and reports how many Firefox says are active. It must be run manually in a disposable Firefox window with the Browser Console. Its result is not a passing integration test, and it may be rejected or render only the two panels Firefox supports.
 
-## Features
-
-- **Dynamic tiling**
-  - Standard tiled, monocle and floating layouts.
-  - Additional three-column layout via `tcl.c`.
-
-- **Tag-based workflow**
-  - 9 tags with icon labels in the bar.
-  - Windows can be tagged with one or more tags.
-  - Tag cycling via `shiftview` helpers.
-
-- **Firefox “apps” on fixed tags**
-  - Discord, Telegram, TradingView, ChatGPT, Excalidraw, Notion, YouTube, Spotify, etc.
-  - Each launched with a custom `WM_CLASS` and sent to a specific tag via `rules[]`.
-
-- **Quality-of-life helpers**
-  - Move windows up/down the stack.
-  - Cycle tags with the keyboard.
-  - Small gaps between windows (configured in `config.h`).
-
-### Patches included
-
-These are the upstream patches (or patch-style helpers) that zDwm integrates:
-
-- **movestack** – move the focused client up or down the stack using keybindings.  
-  Source: suckless `movestack` patch, via `movestack.c`.
-
-- **shiftview (shift tools)** – provides `shiftview` to cycle through tags (next/previous) with keybindings.  
-  Source: `shift tools` / `shiftview` patch; zDwm uses the `shiftview.c` helper.
-
-- **Three Column Layout (`tcl.c`)** – adds a three-column layout (master in the middle or side columns, depending on config).  
-  Source: `three-column` layout patch (`tcl.c`).
-
-Other tweaks (like gaps and the Firefox “app” rules) are custom changes in `config.h` / `zdwm.c`, not standalone upstream patches.
-
----
-
-## Requirements
-
-To build `zdwm` you need:
-
-- Xlib headers (`libX11` dev)
-- Xft headers (`libXft` dev)
-- Xinerama headers (`libXinerama` dev) if building with Xinerama
-
-On most distributions, install the development variants of those libraries from your package manager.
-
----
-
-## Installation
-
-Edit `config.mk` to match your local setup (`zdwm` is installed into
-the `/usr/local` namespace by default):
+## Build
 
 ```sh
-PREFIX = /usr/local
-# etc...
+make
+make test
 ```
+
+`make` builds `libfoxmux.a`, a backend-neutral static C library. `config.def.h` is copied to `config.h` and provides compile-time defaults. The inherited desktop manager sources and its previous configuration are retained as `zdwm.c`, `drw.*`, `zdwm.config.def.h`, and `zdwm.1`; foxmux does not claim to run or manage the X11 desktop.
+
+## Backend contract
+
+Initialize a `Monitor` with the available browser content rectangle and a `FoxmuxBackend`. Attach caller-owned `Client` records with stable tab IDs, choose a layout, and call `foxmux_arrange` when state or viewport changes. The backend's `resize` callback receives the content rectangle and border size; its focus callback receives the selected tab ID. The backend is responsible for all tab discovery, native tab lifecycle, browser input/rendering, and transport.
+
+## License
+
+See [LICENSE](LICENSE). Adapted source retains the original notice.
